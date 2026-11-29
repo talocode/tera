@@ -30,29 +30,8 @@ jobs:
             echo "NETLIFY_AUTH_TOKEN is not available to this workflow."
             exit 1
           fi
-          npx --yes netlify-cli api getSite --data '{"site_id":"e21c95f6-e5ff-42af-9851-917ec471eb24"}' > /tmp/site.json 2>/tmp/site.err || true
-          python3 - << 'PY'
-import json, re
-def scrub(s):
-    s=re.sub(r'(?i)bearer\s+\S+','bearer [redacted]', s)
-    s=re.sub(r'nfp_[A-Za-z0-9_\-]+','[redacted]', s)
-    return s
-try:
-    data=json.load(open("/tmp/site.json"))
-    print("site", data.get("name"), data.get("ssl_url") or data.get("url"))
-except Exception:
-    print(scrub(open("/tmp/site.err").read())[-800:])
-PY
+          npx --yes netlify-cli api getSite --data '{"site_id":"e21c95f6-e5ff-42af-9851-917ec471eb24"}' > /tmp/site.json
+          node -e 'const s=require("/tmp/site.json"); console.log("site", s.name, s.ssl_url||s.url);'
           npm ci
           npm run build
-          npx --yes netlify-cli deploy --prod --dir=dist/client --site=e21c95f6-e5ff-42af-9851-917ec471eb24 --no-build > /tmp/deploy.log 2>&1 || true
-          python3 - << 'PY'
-import re
-text=open("/tmp/deploy.log", errors="replace").read()
-text=re.sub(r'(?i)bearer\s+\S+','bearer [redacted]', text)
-text=re.sub(r'nfp_[A-Za-z0-9_\-]+','[redacted]', text)
-print(text[-2500:])
-if "Website URL" in text or "Deploy is live" in text or "Production URL" in text or "Unique deploy URL" in text:
-    raise SystemExit(0)
-raise SystemExit(1)
-PY
+          npx --yes netlify-cli deploy --prod --dir=dist/client --functions=.netlify/v1/functions --site=e21c95f6-e5ff-42af-9851-917ec471eb24 --no-build
