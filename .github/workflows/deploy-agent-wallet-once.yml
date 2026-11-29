@@ -1,37 +1,14 @@
-name: Deploy agent wallet once
-
+name: Probe agent wallet deploy
 on:
   push:
     branches:
       - deploy-agent-wallet-once
-
 jobs:
-  deploy:
+  probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          repository: talocode/talocode-agent-wallet
-          ref: main
-          path: wallet
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: wallet/package-lock.json
-      - name: Deploy wallet to talocode-agent
-        working-directory: wallet
+      - name: Probe Netlify API
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY: "true"
-        run: |
-          set -o pipefail
-          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
-            echo "NETLIFY_AUTH_TOKEN is not available to this workflow."
-            exit 1
-          fi
-          npx --yes netlify-cli api getSite --data '{"site_id":"e21c95f6-e5ff-42af-9851-917ec471eb24"}' > /tmp/site.json
-          node -e 'const s=require("/tmp/site.json"); console.log("site", s.name, s.ssl_url||s.url);'
-          npm ci
-          npm run build
-          npx --yes netlify-cli deploy --prod --dir=dist/client --functions=.netlify/v1/functions --site=e21c95f6-e5ff-42af-9851-917ec471eb24 --no-build
+        run: node scripts/probe-netlify-agent.mjs
