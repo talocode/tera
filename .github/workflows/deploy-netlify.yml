@@ -2,6 +2,9 @@ name: Deploy to Netlify
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -15,20 +18,15 @@ jobs:
     steps:
       - name: Read why the site is disabled
         run: |
-          curl -sS -o /tmp/site.json -w "get %{http_code}\n" \
+          curl -sS -D /tmp/site.hdr -o /tmp/site.json \
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             "https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}"
-          python3 - <<'PY'
-import json
-d=json.load(open("/tmp/site.json"))
-keys=[k for k in d if any(s in k.lower() for s in ["disab","reason","credit","state","name","lifecycle","suspended","error"])]
-print({k:d.get(k) for k in keys})
-PY
+          python3 -c 'import json; d=json.load(open("/tmp/site.json")); print({k:d.get(k) for k in d if any(s in k.lower() for s in ("disab","reason","credit","state","lifecycle","suspend","error"))})'
           echo "Enable attempt:"
-          code=$(curl -sS -o /tmp/enable.json -w "%{http_code}" -X PATCH \
+          curl -sS -D /tmp/enable.hdr -o /tmp/enable.json -X PATCH \
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             -H "Content-Type: application/json" \
             "https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}" \
-            -d '{"disabled":false}')
-          echo "status $code"
-          python3 -c 'print(open("/tmp/enable.json").read()[:1500])'
+            -d '{"disabled":false}'
+          head -n 1 /tmp/enable.hdr
+          python3 -c 'print(open("/tmp/enable.json").read()[:2000])'
