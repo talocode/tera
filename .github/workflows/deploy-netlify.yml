@@ -18,14 +18,20 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      NETLIFY_SITE_ID: a1a52656-ef5b-4b60-9efe-c348ec166c58
     steps:
       - name: Rebuild the existing Tera site
         run: |
-          if [ -z "$NETLIFY_AUTH_TOKEN" ] || [ -z "$NETLIFY_SITE_ID" ]; then
-            echo "NETLIFY_AUTH_TOKEN or NETLIFY_SITE_ID is missing."
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "NETLIFY_AUTH_TOKEN is missing."
             exit 1
           fi
+          echo "Site record:"
+          curl --fail-with-body -sS \
+            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            "https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}" \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin); print({k:d.get(k) for k in ["id","name","url","ssl_url","state","disabled","deploy_url","published_deploy"]})'
+          echo "Starting build:"
           curl --fail-with-body -sS -X POST \
             -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             -H "Content-Type: application/json" \
