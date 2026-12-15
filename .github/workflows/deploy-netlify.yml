@@ -9,24 +9,17 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: netlify-production
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      NETLIFY_SITE_ID: a1a52656-ef5b-4b60-9efe-c348ec166c58
     steps:
-      - name: Read why the site is disabled
+      - name: Leave production on the git build
         run: |
-          curl -sS -D /tmp/site.hdr -o /tmp/site.json \
-            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-            "https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}"
-          python3 -c 'import json; d=json.load(open("/tmp/site.json")); print({k:d.get(k) for k in d if any(s in k.lower() for s in ("disab","reason","credit","state","lifecycle","suspend","error"))})'
-          echo "Enable attempt:"
-          curl -sS -D /tmp/enable.hdr -o /tmp/enable.json -X PATCH \
-            -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-            -H "Content-Type: application/json" \
-            "https://api.netlify.com/api/v1/sites/${NETLIFY_SITE_ID}" \
-            -d '{"disabled":false}'
-          head -n 1 /tmp/enable.hdr
-          python3 -c 'print(open("/tmp/enable.json").read()[:2000])'
+          echo "Netlify builds this repo from git with the Next.js plugin."
+          echo "The zip upload in scripts/deploy-netlify.mjs publishes .next without that plugin and 404s the site."
+          echo "The tera-ai site is hibernating because the team subscription was cancelled after a failed payment."
+          echo "Do not upload a zip until the site can be enabled again."
